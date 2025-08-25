@@ -1,5 +1,5 @@
 import { useState } from 'react';
-
+import { useDrop, useDrag } from 'react-dnd';
 import ModuleItem from './ModuleItem';
 
 const ModuleCard = ({
@@ -9,12 +9,23 @@ const ModuleCard = ({
   items = [],
   onAddItem,
   onDeleteItem,
+  onDropResource,
+  alwaysExpanded = false,
 }) => {
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
 
   const moduleItems = items.filter(item => item.moduleId === module.id);
+
+  const [{ isOver }, drop] = useDrop({
+    accept: 'resource',
+    drop: dragged => {
+      // If dragged from another module, move to this module
+      onDropResource(dragged.id, module.id);
+    },
+    collect: monitor => ({ isOver: !!monitor.isOver() }),
+  });
 
   const toggleOptions = e => {
     e.stopPropagation();
@@ -45,12 +56,39 @@ const ModuleCard = ({
     setIsAddMenuOpen(false);
   };
 
+  const moveItem = (draggedId, targetIndex) => {
+    const draggedItem = moduleItems.find(item => item.id === draggedId);
+    if (!draggedItem) return;
+
+    const updatedModuleItems = moduleItems.filter(
+      item => item.id !== draggedId
+    );
+    updatedModuleItems.splice(targetIndex, 0, draggedItem);
+
+    // Merge with items outside this module
+    const otherItems = items.filter(item => item.moduleId !== module.id);
+    const newItems = [...otherItems, ...updatedModuleItems];
+
+    // Update via onDropResource or any parent handler
+    onDropResource(draggedId, module.id, newItems);
+  };
+
   return (
-    <div className="module-card-container">
+    <div
+      ref={drop}
+      className="module-card-container"
+      style={{
+        backgroundColor: isOver ? '#f0f8ff' : 'white', 
+      }}
+    >
       <div className="module-card" onClick={toggleExpanded}>
         <div className="module-content">
           <div className="module-icon">
-            <span className={`icon ${isExpanded ? 'expanded' : ''}`}>▼</span>
+            <span
+              className={`icon ${isExpanded || alwaysExpanded ? 'expanded' : ''}`}
+            >
+              ▼
+            </span>
           </div>
           <div className="module-info">
             <h3 className="module-title">{module.name}</h3>
@@ -79,7 +117,7 @@ const ModuleCard = ({
           )}
         </div>
       </div>
-      {isExpanded && (
+      {(isExpanded || alwaysExpanded) && (
         <div className="module-content-expanded">
           {moduleItems.length === 0 ? (
             <div className="empty-module-content">
@@ -113,11 +151,14 @@ const ModuleCard = ({
           ) : (
             <div className="module-items">
               <div className="module-items-list">
-                {moduleItems.map(item => (
+                {moduleItems.map((item, index) => (
                   <ModuleItem
                     key={item.id}
                     item={item}
                     onDelete={onDeleteItem}
+                    module={module.id}
+                    index={index}
+                    moveItem={moveItem}
                   />
                 ))}
               </div>

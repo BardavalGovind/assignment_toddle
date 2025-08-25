@@ -1,12 +1,14 @@
 import { useState } from 'react';
 
-const UploadModal = ({ isOpen, onClose, onSave, moduleId }) => {
-  const [fileTitle, setFileTitle] = useState('');
+const UploadModal = ({ isOpen, onClose, onSave, moduleId, item }) => {
+  const [fileTitle, setFileTitle] = useState(item?.title || '');
   const [selectedFile, setSelectedFile] = useState(null);
+  const [fileUrl, setFileUrl] = useState(item?.fileUrl || null);
 
   const handleFileChange = e => {
     if (e.target.files && e.target.files[0]) {
       setSelectedFile(e.target.files[0]);
+      setFileUrl(URL.createObjectURL(e.target.files[0]));
     }
   };
 
@@ -16,16 +18,18 @@ const UploadModal = ({ isOpen, onClose, onSave, moduleId }) => {
     // In a real app, you would upload the file to a server
     // Here we just create a mock file entry
     onSave({
-      id: Date.now().toString(),
+      id: item?.id || Date.now().toString(),
       moduleId,
       type: 'file',
       title: fileTitle.trim(),
-      fileName: selectedFile.name,
-      fileSize: selectedFile.size,
-      fileType: selectedFile.type,
+      fileName: selectedFile ? selectedFile.name : item?.fileName,
+      fileSize: selectedFile ? selectedFile.size : item?.fileSize,
+      fileType: selectedFile ? selectedFile.type : item?.fileType,
+      fileUrl,
     });
     setFileTitle('');
     setSelectedFile(null);
+    setFileUrl(null);
   };
 
   if (!isOpen) return null;

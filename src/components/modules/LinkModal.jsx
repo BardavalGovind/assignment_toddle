@@ -1,19 +1,31 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-const LinkModal = ({ isOpen, onClose, onSave, moduleId }) => {
+const LinkModal = ({ isOpen, onClose, onSave, moduleId, item }) => {
   const [linkTitle, setLinkTitle] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
+
+  useEffect(() => {
+    if (item) {
+      setLinkTitle(item.title);
+      setLinkUrl(item.url);
+    } else {
+      setLinkTitle('');
+      setLinkUrl('');
+    }
+  }, [item]);
 
   const handleSubmit = e => {
     e.preventDefault();
 
-    onSave({
-      id: Date.now().toString(),
-      moduleId,
-      type: 'link',
-      title: linkTitle.trim(),
-      url: linkUrl.trim(),
-    });
+    onSave(
+      {
+        id: item?.id || Date.now().toString(),
+        type: 'link',
+        title: linkTitle.trim(),
+        url: linkUrl.trim(),
+      },
+      moduleId
+    );
     setLinkTitle('');
     setLinkUrl('');
   };

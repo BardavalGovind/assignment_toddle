@@ -1,9 +1,10 @@
+import image1 from './image/image1.png';
 const EmptyState = () => {
   return (
     <div className="empty-state">
       <div className="empty-state-illustration">
         <img
-          src="/##.svg"
+          src={image1}
           alt="Empty illustration"
           className="empty-state-image"
         />
